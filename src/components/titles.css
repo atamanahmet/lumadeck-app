@@ -10,3 +10,11 @@
 .titles p {
   margin: var(--space-1) 0 0;
 }
+
+.titles h1,
+.titles p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-lines);
+}

@@ -38,3 +38,8 @@ test("releases are offered only for the disc in the drive", () => {
   assert.equal(describePlayer(model).release, "r");
   assert.deepEqual(describePlayer(applyEvent(model, { event: "state", data: { ...state, disc_id: "b" } })).releases, []);
 });
+
+test("a drive problem is told in the words of the page", () => {
+  const lost = { ...state, drive: "lost", error: { code: "drive_lost", message: "the drive is gone" } };
+  assert.equal(describePlayer(applyEvent(playing(), { event: "state", data: lost })).notice, "The drive is gone");
+});

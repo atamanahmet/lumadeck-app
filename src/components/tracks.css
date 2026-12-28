@@ -23,6 +23,12 @@
   touch-action: manipulation;
 }
 
+.track span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .track:focus-visible {
   outline-offset: calc(-1 * var(--focus-width));
 }

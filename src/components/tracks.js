@@ -6,6 +6,9 @@ export function createTracks({ onPick }) {
   let shown = "";
   let current = null;
 
+  const reveal = () => element.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  new ResizeObserver(reveal).observe(element);
+
   function row(track) {
     const item = document.createElement("li");
     const button = document.createElement("button");
@@ -39,11 +42,11 @@ export function createTracks({ onPick }) {
       button.setAttribute("aria-current", String(playing));
       button.style.setProperty("--progress", `${playing ? progress * 100 : 0}%`);
       button.lastChild.textContent = playing ? `${clock(elapsed)} / ${clock(length_ms)}` : clock(length_ms);
-      if (playing && current !== number) {
-        button.scrollIntoView({ block: "nearest" });
-      }
     }
-    current = track;
+    if (current !== track) {
+      current = track;
+      reveal();
+    }
   }
 
   return { element, update };

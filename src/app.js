@@ -139,7 +139,7 @@ const connection = createConnection({
 });
 
 window.addEventListener("hashchange", render);
-document.body.append(request.element, notice.element, nav.element, disc.element, panel.element, deck.element, join.element);
+document.body.append(request.element, nav.element, notice.element, disc.element, panel.element, deck.element, join.element);
 join.element.hidden = true;
 request.update(null);
 render();

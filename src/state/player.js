@@ -36,7 +36,7 @@ function noticeText(up, state) {
   if (!state) {
     return "";
   }
-  return state.error?.message ?? driveText[state.drive] ?? (state.status === "loading" ? "Loading" : "");
+  return driveText[state.drive] ?? state.error?.message ?? (state.status === "loading" ? "Loading" : "");
 }
 
 /**

@@ -13,13 +13,14 @@
   --text-number: 8rem;
   --line-title: 1.05;
   --line-body: 1.35;
+  --title-lines: 2;
 
   --size-touch: 2.75rem;
   --size-page: 30rem;
   --size-page-wide: 70rem;
   --size-page-min-height: 36rem;
   --size-tracks-min: 8rem;
-  --size-cover: min(100%, max(var(--size-cover-min), min(36dvh, 100dvh - 29rem)));
+  --size-cover: max(var(--size-cover-min), min(100vw - 2 * var(--page-padding), 36dvh, 100dvh - 33rem));
   --size-cover-min: 8rem;
   --size-cover-wide: min(100%, 80dvh);
   --size-icon: 1.75rem;
