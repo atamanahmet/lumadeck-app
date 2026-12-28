@@ -58,6 +58,7 @@ const disc = createDisc({
   onVolume: (level) => run(() => player.setVolume(level)),
   onShuffle: (enabled) => run(() => player.setShuffle(enabled)),
   onEject: () => run(player.eject),
+  onRelease: (release) => run(() => player.selectRelease(release)),
 });
 const panel = createPanel({
   onMode: (mode) => run(() => screen.setMode(mode)),
@@ -94,7 +95,7 @@ function render() {
   const screenView = screenState.describeScreen(screenModel);
   const viewNotice = { disc: playerView.notice, panel: screenView.notice, deck: "" }[current];
   notice.update(linkStatus || (session ? viewNotice : ""));
-  disc.update({ ...playerView, cover: cover.source(), canEject: can("eject") });
+  disc.update({ ...playerView, cover: cover.source(), canEject: can("eject"), canPick: can("pickRelease") });
   panel.update({ ...screenView, canUpload: can("upload"), canRemove: can("removeAnimation") });
   deck.update({ can, devices, ownName: session?.name });
 }

@@ -39,6 +39,10 @@ body {
     "cover shuffle   eject";
 }
 
+.disc > .release {
+  grid-column: 2 / -1;
+}
+
 .disc > .cover {
   align-self: start;
   margin-inline-end: var(--page-gap-wide);

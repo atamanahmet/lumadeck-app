@@ -34,3 +34,4 @@
 .disc > .transport { grid-area: transport; }
 .disc > .shuffle { grid-area: shuffle; }
 .disc > .eject { grid-area: eject; }
+.disc > .release { grid-column: 1 / -1; }

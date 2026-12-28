@@ -9,4 +9,5 @@ export const next = () => player("player.next");
 export const setVolume = (level) => player("player.volume", { level });
 export const setShuffle = (enabled) => player("player.shuffle", { enabled });
 export const eject = () => player("drive.eject");
+export const selectRelease = (release) => player("disc.select", { release });
 export const cover = () => player("disc.cover");

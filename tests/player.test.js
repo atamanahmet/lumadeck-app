@@ -30,3 +30,11 @@ test("a lost player clears the disc and says so", () => {
   assert.equal(view.playing, false);
   assert.match(view.notice, /not running/);
 });
+
+test("releases are offered only for the disc in the drive", () => {
+  const candidates = [{ release: "r" }, { release: "s" }];
+  const model = applyEvent(playing(), { event: "disc", data: { ...disc, candidates } });
+  assert.deepEqual(describePlayer(model).releases, candidates);
+  assert.equal(describePlayer(model).release, "r");
+  assert.deepEqual(describePlayer(applyEvent(model, { event: "state", data: { ...state, disc_id: "b" } })).releases, []);
+});

@@ -52,6 +52,8 @@ export function describePlayer({ up, state, disc }) {
     subtitle: [track?.artist ?? album?.artist, track ? album?.title : null].filter(Boolean).join(", "),
     notice: noticeText(up, state),
     tracks,
+    releases: current?.candidates ?? [],
+    release: album?.release ?? "",
     track: track?.number ?? null,
     elapsed: track ? state.position_ms : 0,
     progress: track?.length_ms ? Math.min(1, state.position_ms / track.length_ms) : 0,
