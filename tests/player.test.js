@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { applyEvent, applyLink, describePlayer, emptyPlayer } from "../src/state/player.js";
+
+const state = { status: "playing", track: 2, position_ms: 50000, volume: 40, shuffle: false, drive: "ready", disc_id: "a", error: null };
+const disc = {
+  disc_id: "a",
+  tracks: [{ number: 1, length_ms: 100000, title: "One", artist: null }, { number: 2, length_ms: 200000, title: "Two", artist: null }],
+  album: { release: "r", title: "Album", artist: "Band" },
+};
+
+const playing = () => [{ event: "state", data: state }, { event: "disc", data: disc }].reduce(applyEvent, emptyPlayer);
+
+test("position moves the progress of the current track", () => {
+  const view = describePlayer(applyEvent(playing(), { event: "position", data: { track: 2, position_ms: 150000 } }));
+  assert.equal(view.title, "Two");
+  assert.equal(view.subtitle, "Band, Album");
+  assert.equal(view.progress, 0.75);
+});
+
+test("tracks of another disc are not shown", () => {
+  const view = describePlayer(applyEvent(playing(), { event: "state", data: { ...state, disc_id: "b" } }));
+  assert.deepEqual(view.tracks, []);
+  assert.equal(view.progress, 0);
+});
+
+test("a lost player clears the disc and says so", () => {
+  const view = describePlayer(applyLink(playing(), false));
+  assert.deepEqual(view.tracks, []);
+  assert.equal(view.playing, false);
+  assert.match(view.notice, /not running/);
+});
