@@ -1,3 +1,5 @@
+import { errorText } from "../messages.js";
+
 export const emptyScreen = { up: null, screen: null, animations: null };
 
 export function applyEvent(model, { event, data }) {
@@ -20,7 +22,7 @@ export function applyLink(model, up) {
  */
 export function describeScreen({ up, screen, animations }) {
   return {
-    notice: up === false ? "The screen is not running on the deck." : screen?.error?.message ?? "",
+    notice: up === false ? "The screen is not running on the deck." : screen?.error ? errorText("screen", screen.error) : "",
     up: up === true,
     mode: screen?.mode ?? null,
     selected: screen?.animation ?? null,

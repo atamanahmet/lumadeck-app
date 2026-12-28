@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { errorText } from "../src/messages.js";
 import { applyEvent, applyLink, describePlayer, emptyPlayer } from "../src/state/player.js";
 
 const state = { status: "playing", track: 2, position_ms: 50000, volume: 40, shuffle: false, drive: "ready", disc_id: "a", error: null };
@@ -41,5 +42,11 @@ test("releases are offered only for the disc in the drive", () => {
 
 test("a drive problem is told in the words of the page", () => {
   const lost = { ...state, drive: "lost", error: { code: "drive_lost", message: "the drive is gone" } };
-  assert.equal(describePlayer(applyEvent(playing(), { event: "state", data: lost })).notice, "The drive is gone");
+  assert.equal(describePlayer(applyEvent(playing(), { event: "state", data: lost })).notice, "The drive is gone. Check its cable, then press play.");
+});
+
+test("errors are told by their code, unknown ones in the words of the service", () => {
+  assert.match(errorText("player", { code: "busy", message: "x" }), /Still loading/);
+  assert.match(errorText("screen", { code: "busy", message: "x" }), /Another upload/);
+  assert.equal(errorText("screen", { code: "new_code", message: "as sent" }), "as sent");
 });
