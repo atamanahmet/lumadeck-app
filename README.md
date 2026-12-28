@@ -22,6 +22,9 @@ Then build the gateway as its README says. The gateway must first embed the `pag
 | Sizes, spacing, per component settings | `src/theme/tokens.css` |
 | Placement | `src/layout/` |
 | Icons | `src/icons.js` |
+| Error and drive messages | `src/messages.js` |
+
+The accent color follows the cover art. For a fixed color set `--color-accent: var(--palette-blue)` in the theme.
 
 A new theme is a copy of `booklet.css`, linked in `src/index.html` instead. The paper color is also in `src/index.html` (`theme-color`) and `src/manifest.json`.
 

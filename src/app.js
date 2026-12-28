@@ -5,6 +5,7 @@ import * as screen from "./gateway/screen.js";
 import { createNav } from "./components/nav.js";
 import { createNotice } from "./components/notice.js";
 import { createRequest } from "./components/request.js";
+import { createCoverAccent } from "./state/accent.js";
 import { createAdmin } from "./state/admin.js";
 import { createConnection } from "./state/connection.js";
 import { createCoverLoader } from "./state/cover.js";
@@ -23,6 +24,7 @@ let linkStatus = "Connecting";
 
 const notice = createNotice();
 const cover = createCoverLoader(player.cover, render);
+const coverAccent = createCoverAccent();
 const request = createRequest({
   onAccept: (number, role) => admin.accept(number, role),
   onReject: (number) => admin.reject(number),
@@ -95,6 +97,7 @@ function render() {
   const screenView = screenState.describeScreen(screenModel);
   const viewNotice = { disc: playerView.notice, panel: screenView.notice, deck: "" }[current];
   notice.update(linkStatus || (session ? viewNotice : ""));
+  coverAccent(cover.source());
   disc.update({ ...playerView, cover: cover.source(), canEject: can("eject"), canPick: can("pickRelease") });
   panel.update({ ...screenView, canUpload: can("upload"), canRemove: can("removeAnimation") });
   deck.update({ can, devices, ownName: session?.name });
@@ -138,7 +141,10 @@ const connection = createConnection({
   onWaiting: join.update,
 });
 
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => {
+  notice.clear();
+  render();
+});
 document.body.append(request.element, nav.element, notice.element, disc.element, panel.element, deck.element, join.element);
 join.element.hidden = true;
 request.update(null);
