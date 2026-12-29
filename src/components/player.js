@@ -1,3 +1,4 @@
+import { volumeIcon } from "../icons.js";
 import { clock } from "../state/clock.js";
 import { createButton, setLabel } from "./button.js";
 import { element } from "./element.js";
@@ -10,7 +11,9 @@ import { createTransport } from "./transport.js";
 export function createPlayer(actions) {
   const title = element("span", "player-title");
   const time = element("span", "player-time");
-  const now = element("div", "player-now", title, time);
+  const now = element("button", "player-now", title, time);
+  now.type = "button";
+  now.addEventListener("click", actions.onOpen);
 
   let length = null;
   const elapsed = element("span", "seek-time");
@@ -23,6 +26,10 @@ export function createPlayer(actions) {
   const seek = createSlider({ label: "Position", name: "seek", step: 1000, format: clock, onInput: showTime, onChange: actions.onSeek });
   const seekRow = element("div", "seek-row", elapsed, seek.element, total);
   const volume = createSlider({ label: "Volume", name: "volume", onChange: actions.onVolume });
+
+  const volumeMark = volume.element.querySelector("span");
+  volumeMark.title = "Volume";
+  let drawnIcon = "";
 
   const transport = createTransport(actions);
   let shuffled = false;
@@ -39,6 +46,7 @@ export function createPlayer(actions) {
     const name = view.now?.title ?? "";
     if (title.textContent !== name) {
       title.textContent = name;
+      now.setAttribute("aria-label", `Show what plays: ${name}`);
     }
     length = view.now?.length_ms ?? null;
     now.hidden = !view.now;
@@ -48,6 +56,11 @@ export function createPlayer(actions) {
     }
     showTime(view.seek && seek.dragging() ? seek.value() : view.elapsed);
     transport.update(view);
+    const { style, custom } = view.volumeIcon;
+    if (`${style} ${custom}` !== drawnIcon) {
+      drawnIcon = `${style} ${custom}`;
+      volumeMark.replaceChildren(volumeIcon(style, custom));
+    }
     volume.update({ value: view.volume, enabled: view.ready });
     shuffled = view.shuffle;
     setLabel(shuffle, shuffled ? "Shuffle on" : "Shuffle off");
