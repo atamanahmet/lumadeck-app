@@ -76,18 +76,31 @@ test("broken or refused storage keeps the page working", () => {
   assert.equal(blocked.mode(), "dark");
 });
 
+test("a preset goes to its own mode, and reset brings its colors back", () => {
+  const page = open();
+  const theme = page.theme();
+  theme.setPreset("nord");
+  assert.deepEqual(page.root.dataset, { preset: "nord", tone: "dark" });
+  theme.setColor("accent", "#123456");
+  theme.reset();
+  assert.deepEqual([theme.preset(), page.styles.size], ["nord", 0]);
+  theme.toggle();
+  assert.equal(theme.preset(), "cream");
+  assert.equal(open(page.saved).root.dataset.tone, "light");
+});
+
 const sheet = source("theme/presets.css");
 const colorsOf = (preset) => {
   const block = sheet.slice(sheet.indexOf(`[data-preset="${preset}"]`));
   const body = block.slice(0, block.indexOf("}"));
   return Object.fromEntries(colorNames.map((name) => [name, body.match(`--color-${name}: (#[0-9a-f]{6})`)[1]]));
 };
-const tintOf = (preset) => (preset === "dark" ? 0.16 : 0.1);
+const tintOf = (mode) => (mode === "dark" ? 0.16 : 0.1);
 
 test("every preset is easy to read, muted text and playing row too", () => {
-  for (const [preset] of presets) {
+  for (const [preset, , , mode] of presets) {
     const colors = colorsOf(preset);
-    assert.deepEqual(problems(colors, tintOf(preset)), [], preset);
+    assert.deepEqual(problems(colors, tintOf(mode)), [], preset);
     const card = hexToRgb(colors.card);
     const muted = mix(hexToRgb(colors.text), card, 0.74);
     assert.ok(contrast(muted, card) >= 4.5, preset);

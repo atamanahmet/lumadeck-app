@@ -31,12 +31,33 @@
 
 .disc .cover-card {
   align-self: center;
-  width: var(--size-cover-phone);
-  padding: var(--space-2);
+  width: min(100%, var(--size-cover-phone));
+  padding: var(--space-3);
 }
 
 .wide-only {
   display: none !important;
+}
+
+.display > .side,
+.display > .main {
+  display: contents;
+}
+
+.display .mode {
+  order: 1;
+}
+
+.display .animations {
+  order: 2;
+}
+
+.display .add-gif {
+  order: 3;
+}
+
+.display .display-picture {
+  order: 4;
 }
 
 .dock {
@@ -44,7 +65,7 @@
 }
 
 .dock .now,
-.badge {
+.nameplate {
   display: none;
 }
 

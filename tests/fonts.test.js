@@ -57,6 +57,17 @@ test("an uploaded font is saved, chosen, and used again after a reload", async (
   assert.equal(deck.used.heading, null);
 });
 
+test("one font can be used for headings and text at once", async () => {
+  const deck = device();
+  const fonts = deck.open();
+  await fonts.add(file("Wide.ttf"));
+  const [{ id }] = fonts.list();
+  fonts.chooseBoth(id);
+  assert.deepEqual([deck.used.heading, deck.used.body], [familyOf(id), familyOf(id)]);
+  fonts.chooseBoth("");
+  assert.deepEqual([deck.used.heading, deck.used.body], [null, null]);
+});
+
 test("deleting a font in use goes back to the system font", async () => {
   const deck = device();
   const fonts = deck.open();
@@ -80,7 +91,7 @@ test("a broken, too big or wrong file says why and changes nothing", async () =>
   const [good] = fonts.list();
   fonts.choose("body", good.id);
   await assert.rejects(fonts.add(file("broken.ttf", "not one")), /broken or not a font/);
-  await assert.rejects(fonts.add({ name: "big.ttf", size: maxBytes + 1 }), /over 2 MB/);
+  await assert.rejects(fonts.add({ name: "big.ttf", size: maxBytes + 1 }), /over 20 MB/);
   await assert.rejects(fonts.add(file("notes.txt")), /not a font file/);
   assert.deepEqual(fonts.list(), [good]);
   assert.equal(deck.used.body, familyOf(good.id));

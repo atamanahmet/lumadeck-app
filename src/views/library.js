@@ -2,10 +2,12 @@ import { albumArt, albumCard } from "../components/albums.js";
 import { createButton } from "../components/button.js";
 import { createCard, createPage } from "../components/card.js";
 import { createChoice } from "../components/choice.js";
+import { coverPicker } from "../components/cover-picker.js";
 import { confirmAction } from "../components/dialog.js";
 import { element } from "../components/element.js";
+import { cuttable, focusWhenCut } from "../components/full-text.js";
 import { markPlaying, songRow } from "../components/songs.js";
-import { albumsOf, genresOf, queueFrom, shown, songsUnder, startQueue } from "../state/library.js";
+import { albumsOf, folderOf, genresOf, queueFrom, shown, songsUnder, startQueue } from "../state/library.js";
 
 const tabs = [["albums", "Albums"], ["songs", "Songs"], ["playlist", "Playlist"]];
 const modes = [["list", "Whole list"], ["song", "This song only"]];
@@ -23,7 +25,7 @@ function fill(node, label, options, value) {
   node.value = value;
 }
 
-export function createLibrary(actions, addMusic) {
+export function createLibrary(actions, addMusic, { rowArt, albumCovers, onTab, onPlayed }) {
   const ui = { tab: "albums", open: null, adding: false, edit: false, search: "", genre: "", sort: "title", order: "", mode: null };
   let view = null;
   let drawn = "";
@@ -46,7 +48,10 @@ export function createLibrary(actions, addMusic) {
   const add = button("Add music", () => change({ adding: !ui.adding }), { icon: "plus" });
   const back = button("Back to the library", () => change({ adding: false }), { icon: "back" });
   const tab = createChoice({ name: "library-tab", label: "Library view", options: tabs,
-    onPick: (value) => change({ tab: value, open: null, edit: false }) });
+    onPick: (value) => {
+      change({ tab: value, open: null, edit: false });
+      onTab();
+    } });
   const search = element("input", "search");
   search.type = "search";
   search.placeholder = "Search";
@@ -69,19 +74,28 @@ export function createLibrary(actions, addMusic) {
     [createCard("library-add", add, back, addMusic.controls), browse, pick], [list, planCard]);
 
   const currentMode = () => ui.mode ?? view.tapPlays;
-  const play = (path) => actions.onPlayPaths(queueFrom(paths, path, currentMode()));
+  /**
+   * Plays the queue and remembers the list it was started from.
+   */
+  function send(queue) {
+    onPlayed({ tab: ui.tab, open: ui.open, paths: queue });
+    actions.onPlayPaths(queue);
+  }
 
-  function rows(songs, { numbered, remove }) {
+  const play = (path) => send(queueFrom(paths, path, currentMode()));
+
+  function rows(songs, { numbered, remove, art = false }) {
     paths = songs.map((song) => song.path);
     return element("ul", "song-list", ...songs.map((song, index) => {
       const list = [];
-      if (ui.edit) {
+      if (ui.edit && remove) {
         list.push(remove);
       } else if (view.can("addToPlaylist") && ui.tab !== "playlist") {
         list.push({ icon: "plus", name: "Add to playlist", onClick: () => actions.onAdd([song.path]) });
       }
       return songRow(song, {
         number: numbered ? (numbered === "position" ? index + 1 : (song.number ?? "")) : "",
+        art: art ? rowArt.create(view.coverItem(folderOf(song.path))) : null,
         onPlay: () => play(song.path),
         actions: list.map((action) => ({ ...action, onClick: () => action.onClick(song) })),
       });
@@ -116,7 +130,7 @@ export function createLibrary(actions, addMusic) {
     return view.can(feature) ? [button(ui.edit ? "Done" : "Edit", () => change({ edit: !ui.edit }), { icon: ui.edit ? "check" : "edit" })] : [];
   }
 
-  const playAll = () => button("Play all", () => actions.onPlayPaths(queueFrom(paths, paths[0], "list")), { name: "primary", icon: "play" });
+  const playAll = () => button("Play all", () => send(queueFrom(paths, paths[0], "list")), { name: "primary", icon: "play" });
 
   function deleteFolder(album) {
     const songs = songsUnder(view.songs, album.folder);
@@ -128,23 +142,38 @@ export function createLibrary(actions, addMusic) {
     });
   }
 
-  function coverPicker(album) {
-    const input = element("input");
-    input.type = "file";
-    input.accept = "image/jpeg,image/png";
-    input.addEventListener("change", () => input.files[0] && actions.onCover(album.folder, input.files[0]));
-    input.dataset.key = "Change cover";
-    return element("label", "picker", element("span", "", "Change cover"), input);
+  /**
+   * The covers of the open album. Only a top folder takes new files.
+   */
+  function covers(album) {
+    const canAdd = !album.folder.includes("/");
+    return coverPicker(albumCovers.view(album.folder), {
+      onPick: (name) => albumCovers.pick(album.folder, name),
+      onAdd: canAdd ? (file) => albumCovers.add(album.folder, file) : null,
+      onReplace: canAdd && view.can("changeCover") ? (file) => albumCovers.replace(album.folder, file) : null,
+    });
+  }
+
+  /**
+   * Turns the edit tools of an album on or off.
+   */
+  function editAlbum(folder) {
+    change({ edit: !ui.edit });
+    if (ui.edit && folder) {
+      albumCovers.open(folder);
+    }
   }
 
   function albumPage(album) {
     const details = [album.artist, album.year, album.songs.length === 1 ? "1 song" : `${album.songs.length} songs`];
+    const name = cuttable(element("h1", "album-name", album.title));
+    focusWhenCut(name);
     const head = element("div", "album-head", albumArt(album, view.coverOf(album.folder)),
-      element("div", "", element("h1", "", album.title), element("p", "", details.filter(Boolean).join(", "))));
+      element("div", "", name, element("p", "", details.filter(Boolean).join(", "))));
     const tools = [];
-    if (view.can("deleteMusic")) {
+    if (view.can("addMusic")) {
       const label = ui.edit ? "Done editing" : "Edit";
-      const edit = button(label, () => change({ edit: !ui.edit }), { name: ui.edit ? "selected" : "", icon: "edit", iconOnly: true });
+      const edit = button(label, () => editAlbum(album.folder), { name: ui.edit ? "selected" : "", icon: "edit", iconOnly: true });
       edit.dataset.key = "Edit";
       tools.push(edit);
     }
@@ -153,12 +182,12 @@ export function createLibrary(actions, addMusic) {
     }
     const top = element("div", "album-top",
       button("All albums", () => change({ open: null, edit: false }), { icon: "layers" }), element("div", "album-tools", ...tools));
-    const list = [rows(album.songs, { numbered: "tag", remove: deleteSong })];
+    const list = [rows(album.songs, { numbered: "tag", remove: view.can("deleteMusic") ? deleteSong : null })];
     const edit = [];
     if (ui.edit && album.folder) {
-      list.push(button("Delete folder", () => deleteFolder(album), { name: "danger album-delete" }));
-      if (view.can("changeCover") && !album.folder.includes("/")) {
-        edit.push(coverPicker(album));
+      edit.push(covers(album));
+      if (view.can("deleteMusic")) {
+        list.push(button("Delete folder", () => deleteFolder(album), { name: "danger album-delete" }));
       }
     }
     return { head: [top, head], play: [playAll()], edit, list };
@@ -174,7 +203,7 @@ export function createLibrary(actions, addMusic) {
   function playlistPage() {
     const known = new Map(view.songs.map((song) => [song.path, song]));
     const songs = shown(view.playlist.map((path) => known.get(path)).filter(Boolean), { ...ui, sort: ui.order });
-    const list = rows(songs, { numbered: "position", remove: removeEntry });
+    const list = rows(songs, { numbered: "position", remove: removeEntry, art: true });
     return { play: [playAll()], edit: editButton("removeFromPlaylist"), list: [list] };
   }
 
@@ -187,7 +216,7 @@ export function createLibrary(actions, addMusic) {
       return { list: [element("p", "", "Loading")] };
     }
     if (ui.tab === "songs") {
-      return { edit: editButton("deleteMusic"), list: [rows(shown(view.songs, ui), { numbered: false, remove: deleteSong })] };
+      return { edit: editButton("deleteMusic"), list: [rows(shown(view.songs, ui), { numbered: false, remove: deleteSong, art: true })] };
     }
     if (ui.tab === "playlist") {
       return playlistPage();
@@ -202,7 +231,7 @@ export function createLibrary(actions, addMusic) {
    */
   function draw() {
     const inAlbum = ui.tab === "albums" && ui.open !== null;
-    const key = JSON.stringify([ui, view.version, view.coverCount, view.naming, view.can("deleteMusic"), view.can("addToPlaylist")]);
+    const key = JSON.stringify([ui, view.version, view.coverCount, view.naming, view.can("deleteMusic"), view.can("addToPlaylist"), view.can("addMusic")]);
     const adding = ui.adding && view.can("addMusic");
     add.hidden = !view.can("addMusic") || adding;
     back.hidden = addMusic.controls.hidden = planCard.hidden = !adding;
@@ -217,6 +246,7 @@ export function createLibrary(actions, addMusic) {
       fill(sort, "Sort", ui.tab === "playlist" ? [["", "Playlist"], ...sorts] : sorts, ui.tab === "playlist" ? ui.order : ui.sort);
       fill(genre, "Genre", [["", "All"], ...genresOf(songs).map((each) => [each, each])], ui.genre);
       const focused = main.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      rowArt.clear();
       const next = page();
       header.replaceChildren(...(next.head ?? []));
       playSlot.replaceChildren(...(next.play ?? []));
@@ -239,8 +269,18 @@ export function createLibrary(actions, addMusic) {
    * Plays from the library while the CD has the player or nothing plays.
    */
   function start() {
-    actions.onPlayPaths(startQueue({ songs: view.songs ?? [], paths, last: view.last, mode: currentMode() }));
+    send(startQueue({ songs: view.songs ?? [], paths, last: view.last, mode: currentMode() }));
   }
 
-  return { element: main, update, start };
+  /**
+   * Opens a list without filters and scrolls to the playing song.
+   */
+  function reveal(place) {
+    change({ ...place, search: "", genre: "", adding: false, edit: false });
+    search.value = "";
+    onTab();
+    content.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }
+
+  return { element: main, update, start, reveal, showsAlbums: () => ui.tab === "albums" };
 }

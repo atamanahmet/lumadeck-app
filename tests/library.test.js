@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createCatalog } from "../src/state/catalog.js";
-import { albumsOf, mainArtist, queueFrom, shown, songsUnder, startQueue } from "../src/state/library.js";
+import { albumsOf, mainArtist, placeOf, queueFrom, shown, songsUnder, startQueue } from "../src/state/library.js";
 import { describePlayback, describePlayer } from "../src/state/player.js";
 import { flacTags } from "../src/state/tags.js";
 import { canPickFolders } from "../src/state/platform.js";
@@ -190,4 +190,11 @@ test("guests of one artist do not make an album various", () => {
   assert.equal(mainArtist(["Ann", "Annand"]), "Various artists");
   assert.equal(mainArtist(["Ann", "Bo"]), "Various artists");
   assert.equal(mainArtist([null]), null);
+});
+
+test("the playing file is shown in the list it came from, else in its album", () => {
+  const from = { tab: "songs", open: null, paths: ["a/1", "b/2"] };
+  assert.deepEqual(placeOf("b/2", from), { tab: "songs", open: null });
+  assert.deepEqual(placeOf("c/3", from), { tab: "albums", open: "c" });
+  assert.deepEqual(placeOf("b/2", { ...from, tab: "albums" }), { tab: "albums", open: "b" });
 });
