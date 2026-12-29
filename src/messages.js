@@ -16,11 +16,18 @@ const errors = {
     already_exists: "An animation with this name exists. Rename the file.",
     too_large: "The file is too large. Pick a smaller GIF.",
     no_space: "No room for more animations. Remove one first.",
-    bad_animation: "The screen cannot show this file. Pick a GIF of 240 by 240 or smaller.",
+    bad_animation: "The screen cannot show this file. Pick a GIF of up to 240 x 240 and 200 frames, without plain text blocks.",
     unavailable: "The screen cannot do that now. Check that the screen and the player run on the deck.",
     not_allowed: "Your role does not allow this.",
     internal: "Something went wrong on the deck. Try again.",
   },
+};
+
+const uploadStopped = { not_found: "The upload stopped. Try again." };
+
+const commandErrors = {
+  "anim.upload_chunk": uploadStopped,
+  "anim.upload_end": uploadStopped,
 };
 
 export const driveText = {
@@ -31,9 +38,9 @@ export const driveText = {
 };
 
 /**
- * The words of the page for an error of "player" or "screen". An unknown code
- * keeps the words of the service.
+ * The words of the page for an error of "player" or "screen". A command can have
+ * its own words. An unknown code keeps the words of the service.
  */
-export function errorText(service, { code, message }) {
-  return errors[service][code] ?? message;
+export function errorText(service, { code, message }, cmd) {
+  return commandErrors[cmd]?.[code] ?? errors[service][code] ?? message;
 }

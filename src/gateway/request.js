@@ -29,7 +29,7 @@ export async function send(service, cmd, args) {
   const response = await post(`api/${service}`, { v: 1, id: String(++last), cmd, args });
   const reply = await response.json();
   if (!reply.ok) {
-    throw new Error(errorText(service, reply.error));
+    throw new Error(errorText(service, reply.error, cmd));
   }
   return reply.result;
 }
