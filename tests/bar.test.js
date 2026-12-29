@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeBar } from "../src/state/player.js";
+import { applyEvent, describeBar, withoutSeek, withSeek } from "../src/state/player.js";
 
 const state = { status: "paused", track: 2, position_ms: 9, volume: 1, shuffle: false, drive: "ready", disc_id: "a", error: null, source: "cd", path: null };
 const disc = { disc_id: "a", tracks: [{ number: 2, length_ms: 100, title: "Two" }], album: null };
@@ -19,6 +19,27 @@ test("the bar hides when nothing plays, but not on the library tab", () => {
 test("on the library tab the CD locks the bar", () => {
   const view = describeBar(model({ status: "playing" }), [], true);
   assert.deepEqual([view.locked, view.playing, view.now], [true, false, null]);
+});
+
+test("only a file with a known length can seek, and not while it loads", () => {
+  const songs = [{ path: "a.flac", title: "Song", length_ms: 5000 }];
+  const file = (status) => model({ status, source: "files", track: null, path: "a.flac" });
+  assert.deepEqual(describeBar(file("paused"), songs, false).seek, { enabled: true });
+  assert.deepEqual(describeBar(file("loading"), songs, true).seek, { enabled: false });
+  assert.equal(describeBar(file("playing"), null, false).seek, null);
+  assert.equal(describeBar(model({ status: "playing" }), songs, false).seek, undefined);
+});
+
+test("a jump shows at once, until the player answers or refuses", () => {
+  const songs = [{ path: "a.flac", title: "Song", length_ms: 5000 }];
+  const paused = model({ status: "paused", source: "files", track: null, path: "a.flac", position_ms: 1000 });
+  const elapsed = (player) => describeBar(player, songs, false).elapsed;
+  const jumped = withSeek(paused, 4000);
+  assert.equal(elapsed(jumped), 4000);
+  assert.equal(elapsed(applyEvent(jumped, { event: "disc", data: disc })), 4000);
+  assert.equal(elapsed(applyEvent(jumped, { event: "position", data: { track: null, position_ms: 4100, path: "a.flac" } })), 4100);
+  assert.equal(elapsed(applyEvent(jumped, { event: "state", data: { ...paused.state, position_ms: 2000 } })), 2000);
+  assert.equal(elapsed(withoutSeek(jumped)), 1000);
 });
 
 test("a file is named by its song, or by its file name until the library is loaded", () => {
