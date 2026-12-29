@@ -12,17 +12,17 @@ const disc = {
 
 const playing = () => [{ event: "state", data: state }, { event: "disc", data: disc }].reduce(applyEvent, emptyPlayer);
 
-test("position moves the progress of the current track", () => {
+test("position moves the time of the current track", () => {
   const view = describePlayer(applyEvent(playing(), { event: "position", data: { track: 2, position_ms: 150000 } }));
   assert.equal(view.title, "Two");
   assert.equal(view.subtitle, "Band, Album");
-  assert.equal(view.progress, 0.75);
+  assert.equal(view.elapsed, 150000);
 });
 
 test("tracks of another disc are not shown", () => {
   const view = describePlayer(applyEvent(playing(), { event: "state", data: { ...state, disc_id: "b" } }));
   assert.deepEqual(view.tracks, []);
-  assert.equal(view.progress, 0);
+  assert.equal(view.elapsed, 0);
 });
 
 test("a lost player clears the disc and says so", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createCatalog } from "../src/state/catalog.js";
-import { albumsOf, queueFrom, shown, songsUnder, startQueue } from "../src/state/library.js";
+import { albumsOf, mainArtist, queueFrom, shown, songsUnder, startQueue } from "../src/state/library.js";
 import { describePlayback, describePlayer } from "../src/state/player.js";
 import { flacTags } from "../src/state/tags.js";
 import { canPickFolders } from "../src/state/platform.js";
@@ -182,4 +182,12 @@ test("folders can be picked on desktop, and on iPhone and iPad from 18.4", () =>
   assert.equal(can("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/17.0", 5), false);
   assert.equal(can("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/26.0", 5), true);
   assert.equal(canPickFolders({ userAgent: "old", maxTouchPoints: 0 }, {}), false);
+});
+
+test("guests of one artist do not make an album various", () => {
+  assert.equal(mainArtist(["Ann with The Band", "Ann", "ann & Bo", "Ann feat. Cy", null]), "Ann");
+  assert.equal(mainArtist(["Ann", "Anna"]), "Various artists");
+  assert.equal(mainArtist(["Ann", "Annand"]), "Various artists");
+  assert.equal(mainArtist(["Ann", "Bo"]), "Various artists");
+  assert.equal(mainArtist([null]), null);
 });

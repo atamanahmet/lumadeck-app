@@ -44,7 +44,7 @@ test("only an upload says that it stopped when the service does not find it", as
       : { ok: false, error: { code: "not_found", message: "as sent" } };
     return Response.json(reply);
   });
-  await assert.rejects(upload(new File(["GIF89a"], "rain.gif"), () => {}), /upload stopped/);
+  await assert.rejects(upload("rain.gif", new TextEncoder().encode("GIF89a"), () => {}), /upload stopped/);
   await assert.rejects(select("rain"), /no longer there/);
   await assert.rejects(remove("rain"), /no longer there/);
 });
