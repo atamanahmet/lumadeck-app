@@ -61,6 +61,51 @@
   min-width: 0;
 }
 
+/**
+ * The slash shows while the volume is 0, over any icon.
+ */
+.mute {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mute[aria-pressed="true"]::after {
+  position: absolute;
+  width: calc(var(--size-icon) * 1.4);
+  height: var(--size-cap-width);
+  border-radius: var(--size-cap-width);
+  background: currentColor;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.mute:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: default;
+}
+
+.volume-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.volume-row .slider {
+  flex: 1;
+  min-width: 0;
+}
+
 .seek-row {
   display: flex;
   align-items: center;
