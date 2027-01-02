@@ -163,6 +163,24 @@ export function planTree(items, types) {
 }
 
 /**
+ * Plans files picked for one album folder. Pictures are left out, and so are
+ * lyrics without a song that is picked or already in the folder.
+ */
+export function planAlbum(items, folder, present) {
+  const files = items.map(({ file }) => file).filter((file) => !file.name.startsWith("."));
+  const songs = files.filter((file) => !alwaysAllowed.includes(endingOf(file.name)));
+  const names = [...songs, ...present].map(({ name }) => name);
+  const lyrics = files.filter(isLyrics);
+  const placed = lyrics.filter((file) => hasSong(file, names));
+  const entry = { folder, files: [...songs, ...placed], cover: null, deck: true };
+  return {
+    plan: entry.files.length ? [entry] : [],
+    unused: files.filter((file) => !songs.includes(file) && !isLyrics(file)),
+    loose: lyrics.filter((file) => !placed.includes(file)),
+  };
+}
+
+/**
  * All planned files in one folder, with the first cover.
  */
 export const mergePlan = (plan, name) => ({

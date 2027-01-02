@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lyricsToReplace, matchDeck } from "../src/state/upload-lyrics.js";
-import { planFolders, planTree, sendPlan } from "../src/state/upload-plan.js";
+import { planAlbum, planFolders, planTree, sendPlan } from "../src/state/upload-plan.js";
 import { splitAllowed } from "../src/state/upload-types.js";
 
 const picked = (path, tags = {}) => ({ file: { name: path.split("/").pop(), size: 1, webkitRelativePath: path.includes("/") ? path : "" }, tags });
@@ -57,4 +57,12 @@ test("changed lyrics are replaced only when chosen", async () => {
   const kept = await sendPlan(api, plan);
   await sendPlan(api, plan, undefined, new Set(changed));
   assert.deepEqual([kept.skipped, kept.failed.length, sent], [1, 0, [["1.lrc", true]]]);
+});
+
+test("files added to an album stay in its folder, and never bring a cover", () => {
+  const items = ["n/new.flac", "n/new.lrc", "n/old.lrc", "n/lost.lrc", "n/cover.jpg"].map((path) => picked(path, { album: "Else" }));
+  const result = planAlbum(items, "Coast", [{ name: "old.flac", size: 1 }]);
+  assert.deepEqual(names(result), [["Coast", ["new.flac", "new.lrc", "old.lrc"]]]);
+  assert.equal(result.plan[0].deck, true);
+  assert.deepEqual([result.unused, result.loose].map((list) => list.map((file) => file.name)), [["cover.jpg"], ["lost.lrc"]]);
 });

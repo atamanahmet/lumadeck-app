@@ -1,4 +1,4 @@
-import { coverName, deckFolder, deckName, existingFolder, fileStatus, filesOf, folderName, hasSong, isLyrics, mergePlan, planFolders, planTree, sameName, sendPlan } from "../state/upload-plan.js";
+import { coverName, deckFolder, deckName, existingFolder, fileStatus, filesOf, folderName, hasSong, isLyrics, mergePlan, planAlbum, planFolders, planTree, sameName, sendPlan } from "../state/upload-plan.js";
 import { pickFiles, pickFolder, remembersFolder } from "../state/file-picker.js";
 import { canPickFolders } from "../state/platform.js";
 import { flacTags } from "../state/tags.js";
@@ -118,6 +118,7 @@ export function createAddMusic({ api, loadTypes, onNamed, onDone, onUpload, atte
   let plan = [];
   let planned = [];
   let shared = "";
+  let target = null;
   const list = element("div", "plan-list");
   const status = element("p", "plan-status");
   status.setAttribute("role", "status");
@@ -131,7 +132,10 @@ export function createAddMusic({ api, loadTypes, onNamed, onDone, onUpload, atte
     { native: () => pickFiles(), onPick: (picked) => attempt(() => read(picked, planFiles)) });
   const folder = pickButton("Add a folder", { folder: true },
     { native: () => pickFolder(), onPick: (picked) => attempt(() => readFolder(picked)) });
-  folder.hidden = !canPickFolders(navigator, HTMLInputElement.prototype);
+  const canFolder = canPickFolders(navigator, HTMLInputElement.prototype);
+  folder.hidden = !canFolder;
+  const into = element("p");
+  into.hidden = true;
   const naming = createChoices("Folder names", [["tags", "From tags"], ["own", "My own name, all in one folder"]], (value) => {
     shared = value === "tags" ? plan[0].folder : shared;
     plan = value === "own"
@@ -140,7 +144,7 @@ export function createAddMusic({ api, loadTypes, onNamed, onDone, onUpload, atte
   });
   const intro = element("p");
   const controls = element("div", "add-music",
-    intro, element("div", "add-actions", files, folder), note, naming.element, send, cancel, progress.element, status, report);
+    into, intro, element("div", "add-actions", files, folder), note, naming.element, send, cancel, progress.element, status, report);
   naming.element.hidden = send.hidden = cancel.hidden = true;
 
   function setTypes(types) {
@@ -159,6 +163,21 @@ export function createAddMusic({ api, loadTypes, onNamed, onDone, onUpload, atte
     status.textContent = "";
     note.textContent = "";
     naming.element.hidden = send.hidden = cancel.hidden = true;
+  }
+
+  /**
+   * Fixes the folder the picked files go to, null to sort them by their tags.
+   * Nothing changes while an upload runs.
+   */
+  function setTarget(name) {
+    if (send.disabled || name === target) {
+      return;
+    }
+    target = name;
+    clear();
+    into.textContent = name === null ? "" : `Songs are added to the folder ${name}.`;
+    into.hidden = name === null;
+    folder.hidden = name !== null || !canFolder;
   }
 
   async function describe(entry, box) {
@@ -222,22 +241,29 @@ export function createAddMusic({ api, loadTypes, onNamed, onDone, onUpload, atte
   async function read(picked, planner) {
     clear();
     status.textContent = "Reading the files";
+    const album = target;
     const types = await loadTypes();
     const { accepted, refused } = splitAllowed(picked, types);
     const items = [];
     for (const file of accepted) {
       items.push({ file, name: file.name, tags: await flacTags(file) });
     }
-    const result = planner(items, types);
-    const deck = matchDeck(result.loose, result.loose.length ? await api.songs() : []);
+    const result = album === null ? planner(items, types) : planAlbum(items, album, await filesOf(api, album));
+    const deck = album === null
+      ? matchDeck(result.loose, result.loose.length ? await api.songs() : [])
+      : { entries: [], none: result.loose, many: [], unreachable: [] };
+    if (album !== target) {
+      return;
+    }
+    const text = album === null ? result.text : listed("Not used, only songs and lyrics are added", result.unused);
     plan = planned = [...result.plan, ...deck.entries];
     shared = picked[0]?.webkitRelativePath?.split("/")[0] || plan[0]?.folder || "";
-    note.textContent = [result.text, lyricsText(deck), listed("Not an upload type, skipped", refused)].filter(Boolean).join(" ");
+    note.textContent = [text, lyricsText(deck), listed("Not an upload type, skipped", refused)].filter(Boolean).join(" ");
     await showCards();
     status.textContent = "";
     setLabel(send, `Upload ${countedFiles(plan.flatMap((entry) => entry.files))}`);
     send.hidden = cancel.hidden = !plan.length;
-    naming.element.hidden = !result.plan.length;
+    naming.element.hidden = album !== null || !result.plan.length;
   }
 
   function lock(on) {
@@ -306,5 +332,5 @@ export function createAddMusic({ api, loadTypes, onNamed, onDone, onUpload, atte
     });
   }
 
-  return { controls, plan: list, setTypes };
+  return { controls, plan: list, setTypes, setTarget };
 }

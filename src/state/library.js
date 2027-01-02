@@ -7,11 +7,12 @@ export const folderOf = (path) => path.slice(0, Math.max(0, path.lastIndexOf("/"
 const lastPart = (folder) => folder.slice(folder.lastIndexOf("/") + 1) || noFolder;
 
 /**
- * The value all songs have, null when they differ or have none.
+ * The value more than half of the songs have, else null.
  */
-function shared(songs, field) {
-  const first = songs[0][field];
-  return songs.every((song) => song[field] === first) ? first : null;
+function common(songs, field) {
+  const groups = [...Map.groupBy(songs, (song) => song[field] ?? null)];
+  const [value] = groups.find(([, list]) => list.length * 2 > songs.length) ?? [null];
+  return value;
 }
 
 const joiner = /^(?:\s*(?:,|&)|\s+(?:with|and|feat\.?|ft\.?|featuring)\s)/i;
@@ -32,12 +33,29 @@ export function mainArtist(names) {
   return leads ? lead : various;
 }
 
+/**
+ * The artist line of an album. Among differing names, an artist with more than
+ * half of the songs, alone or with guests, keeps the line.
+ */
+function albumArtist(songs) {
+  const names = songs.map((song) => song.artist).filter(Boolean);
+  if (names.length * 2 <= songs.length) {
+    return null;
+  }
+  const all = mainArtist(names);
+  if (all !== various) {
+    return all;
+  }
+  const leads = (lead) => names.filter((name) => mainArtist([lead, name]) === lead).length * 2 > songs.length;
+  return names.toSorted((a, b) => a.length - b.length).find(leads) ?? various;
+}
+
 const inAlbumOrder = (a, b) => (a.number ?? Infinity) - (b.number ?? Infinity) || a.title.localeCompare(b.title);
 
-export const albumTag = (songs) => shared(songs, "album");
+export const albumTag = (songs) => common(songs, "album");
 
 /**
- * Groups the songs by folder. Naming "tag" uses the album tag when all songs of
+ * Groups the songs by folder. Naming "tag" uses the album tag when most songs of
  * a folder share it. choices holds another naming for single folders.
  */
 export function albumsOf(songs, naming, choices = {}) {
@@ -45,8 +63,8 @@ export function albumsOf(songs, naming, choices = {}) {
   return [...folders].map(([folder, list]) => ({
     folder,
     title: ((choices[folder] ?? naming) === "tag" && folder && albumTag(list)) || lastPart(folder),
-    artist: mainArtist(list.map((song) => song.artist)),
-    year: shared(list, "year"),
+    artist: albumArtist(list),
+    year: common(list, "year"),
     plays: list.reduce((sum, song) => sum + song.plays, 0),
     added: Math.max(...list.map((song) => song.added)),
     genres: [...new Set(list.flatMap((song) => song.genres))],

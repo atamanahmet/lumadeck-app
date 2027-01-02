@@ -19,6 +19,20 @@ test("folders become albums, named by the shared tag unless one is chosen", () =
   assert.equal(songsUnder([song("a/1"), song("a/b/2"), song("ab/3")], "a"), 2);
 });
 
+test("one odd song keeps the album title, year and artist", () => {
+  const own = (path, more) => song(path, { album: "Tag", year: 1999, ...more });
+  const songs = [own("x/1"), own("x/2", { artist: "A feat. C" }), own("x/3"), song("x/new", { artist: "Z", year: 2024 })];
+  const [x] = albumsOf(songs, "tag");
+  assert.deepEqual([x.title, x.year, x.artist], ["Tag", 1999, "A"]);
+  const [untagged] = albumsOf([...songs.slice(0, 3), song("x/bare", { artist: null })], "tag");
+  assert.deepEqual([untagged.title, untagged.year, untagged.artist], ["Tag", 1999, "A"]);
+});
+
+test("without a majority the title is the folder and the artist various", () => {
+  const [x] = albumsOf([song("x/1", { album: "Tag", year: 1999 }), song("x/2", { artist: "B" })], "tag");
+  assert.deepEqual([x.title, x.year, x.artist], ["x", null, "Various artists"]);
+});
+
 test("sorting puts missing years last, and filters by search and genre", () => {
   const songs = [song("none"), song("old", { year: 1990 }), song("new", { year: 2001, genres: ["Jazz"] })];
   assert.deepEqual(shown(songs, { sort: "year" }).map((each) => each.title), ["new", "old", "none"]);

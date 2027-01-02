@@ -47,7 +47,15 @@ export function createLibrary(actions, addMusic, { rowArt, albumCovers, onBookle
     return node;
   };
 
-  const add = button("Add music", () => change({ adding: !ui.adding }), { icon: "plus" });
+  /**
+   * Opens Add music, for one album folder or for null to sort by tags.
+   */
+  function openAdd(folder) {
+    addMusic.setTarget(folder);
+    change({ adding: true });
+  }
+
+  const add = button("Add music", () => openAdd(null), { icon: "plus" });
   const back = button("Back to the library", () => change({ adding: false }), { icon: "back" });
   const tab = createChoice({ name: "library-tab", label: "Library view", options: tabs,
     onPick: (value) => {
@@ -214,6 +222,9 @@ export function createLibrary(actions, addMusic, { rowArt, albumCovers, onBookle
       const edit = button(label, () => editAlbum(album.folder), { name: ui.edit ? "selected" : "", icon: "edit", iconOnly: true });
       edit.dataset.key = "Edit";
       tools.push(edit);
+    }
+    if (view.can("addMusic") && /^[^\/\\]+$/.test(album.folder)) {
+      tools.push(button("Add songs", () => openAdd(album.folder), { icon: "plus", iconOnly: true }));
     }
     if (view.can("addMusic") && album.folder && !album.folder.includes("/")) {
       tools.push(button("Booklet", () => onBooklet({ folder: album.folder, title: album.title,
