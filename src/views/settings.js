@@ -3,9 +3,11 @@ import { createSection } from "../components/card.js";
 import { createChoice } from "../components/choice.js";
 import { confirmAction } from "../components/dialog.js";
 import { element } from "../components/element.js";
+import { createLyricsFetchSetting } from "../components/lyrics-fetch-setting.js";
 import { createNumberSlider } from "../components/number-slider.js";
 import { createOffsetSlider } from "../components/offset-slider.js";
 import { createPicture } from "../components/picture.js";
+import { createSlider } from "../components/slider.js";
 import { createTabPanel as panel, createTabs } from "../components/tabs.js";
 import { createTextStyle } from "../components/text-style.js";
 import { createVolumeRangeSetting } from "../components/volume-range.js";
@@ -13,6 +15,7 @@ import { createUploadTypesSetting } from "../components/upload-types-setting.js"
 import { createVolumeSetting } from "../components/volume-setting.js";
 import { createColors } from "./colors.js";
 import { createFontsView } from "./fonts.js";
+import { defaultLimit } from "../state/lyrics-offset.js";
 
 const names = [["tag", "Album tag"], ["folder", "Folder name"]];
 const plays = [["list", "Whole list"], ["song", "This song only"]];
@@ -45,6 +48,10 @@ export function createSettings(actions, { theme, fonts }) {
   const volume = createVolumeSetting({ onChange: actions.onPreference });
   const volumeSection = createSection({ title: "Volume icon", name: "volume-icon" }, ...volume.nodes);
   const wheel = field("Wheel on empty space changes volume", switches, "wheel-volume", (value) => actions.onPreference("wheelVolume", value));
+  const crossfade = createSlider({ label: "Crossfade", name: "crossfade", max: 12,
+    format: (seconds) => (seconds ? `${seconds} s` : "Off"), onChange: actions.onCrossfade });
+  const crossfadeSection = createSection({ title: "Song transition", name: "song-transition" }, crossfade.element,
+    element("p", "field", "The end of a song overlaps the start of the next. Applies to the whole deck."));
   const wheelSection = createSection({ title: "Mouse wheel", name: "mouse-wheel" },
     ...wheel.nodes, element("p", "field", "Applies outside areas that scroll."));
   const timing = createOffsetSlider({ label: "Timing", name: "lyrics-timing", onChange: actions.onLyricsOffset });
@@ -72,10 +79,13 @@ export function createSettings(actions, { theme, fonts }) {
   const maxVolume = createNumberSlider({ name: "max-volume", label: "Maximum volume", min: 1, max: 100, onChange: actions.onVolumeMax });
   const maxSection = createSection({ title: "Maximum volume", name: "volume-cap" }, element("div", "volume-end", ...maxVolume.nodes));
 
+  const lyricsFetch = createLyricsFetchSetting({ onStart: actions.onLyricsFetch, onCancel: actions.onLyricsFetchCancel });
+  const fetchSection = createSection({ title: "Lyrics", name: "lyrics-fetch" }, ...lyricsFetch.elements);
+
   const uploadTypes = createUploadTypesSetting({ onChange: actions.onUploadTypes });
   const typesSection = createSection({ title: "Upload types", name: "upload-types" }, ...uploadTypes.elements);
 
-  const defaultTiming = createOffsetSlider({ label: "Default", name: "lyrics-default", onChange: actions.onLyricsDefault });
+  const defaultTiming = createOffsetSlider({ label: "Default", name: "lyrics-default", limit: defaultLimit, onChange: actions.onLyricsDefault });
   const defaultNote = element("p", "type-note");
   defaultNote.setAttribute("role", "alert");
   const defaultSection = createSection({ title: "Default lyrics timing", name: "lyrics-default-offset" }, ...defaultTiming.nodes,
@@ -85,8 +95,8 @@ export function createSettings(actions, { theme, fonts }) {
     ["colors", "Colors", panel("colors", colors.side, colors.main)],
     ["fonts", "Fonts", panel("fonts", fontsView.side, [styleSection, ...fontsView.main])],
     ["screen", "Screen", panel("screen", [], [pictureSection])],
-    ["general", "General", panel("general", [device], [volumeSection, wheelSection, timingSection, network])],
-    ["advanced", "Advanced", panel("advanced", [], [cache, maxSection, defaultSection, advanced, typesSection])],
+    ["general", "General", panel("general", [device], [crossfadeSection, volumeSection, wheelSection, timingSection, network])],
+    ["advanced", "Advanced", panel("advanced", [], [cache, fetchSection, maxSection, defaultSection, advanced, typesSection])],
   ];
   const tabs = createTabs({ label: "Settings", tabs: panels, onPick: (name) => actions.onPreference("settingsTab", name) });
   const page = element("main", "page tabbed settings", tabs.element, ...panels.map(([, , node]) => node));
@@ -100,6 +110,8 @@ export function createSettings(actions, { theme, fonts }) {
     wheel.update(view.preferences.wheelVolume, true);
     advanced.hidden = !view.can("volumeRange");
     typesSection.hidden = !view.can("uploadTypes");
+    fetchSection.hidden = !view.can("lyricsFetch");
+    lyricsFetch.update(view.lyricsFetch);
     uploadTypes.update(view.uploadTypes);
     const { ms, own, deck, note } = view.lyrics;
     timing.update(ms);
@@ -109,6 +121,8 @@ export function createSettings(actions, { theme, fonts }) {
     defaultNote.textContent = note;
     maxSection.hidden = !view.can("volumeMax") || view.maxVolume === null;
     maxVolume.update(view.maxVolume);
+    crossfadeSection.hidden = !view.can("crossfade") || view.crossfadeMs === null;
+    crossfade.update({ value: (view.crossfadeMs ?? 0) / 1000, enabled: true });
     range.update(view.volumeRange);
     picture.update(view);
     textStyle.update(view.preferences);

@@ -61,9 +61,19 @@ test("the own value wins over the deck default, and reset makes it the own one",
   deckValue = 900;
   await offset.load();
   assert.deepEqual([offset.view().ms, offset.view().own], [-400, true]);
-  offset.set(9999);
-  assert.equal(offset.view().ms, 3000);
+  offset.set(99999);
+  assert.equal(offset.view().ms, 10000);
   await offset.setDefault(100);
   assert.deepEqual([offset.view().deck, offset.view().note], [900, "Not saved. invalid"]);
   assert.equal(offsetText(400), "+0.4 s");
+});
+
+test("a device shift goes to 10 s, the deck default stays within 3 s", async () => {
+  const own = { lyricsOffsetMs: null };
+  const offset = createLyricsOffset({ setLyricsOffset: async () => {} },
+    { values: () => own, set: (key, value) => (own[key] = value) }, () => {});
+  offset.set(12000);
+  assert.equal(offset.view().ms, 10000);
+  await offset.setDefault(-12000);
+  assert.equal(offset.view().deck, -3000);
 });

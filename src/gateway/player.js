@@ -11,6 +11,7 @@ export const next = () => player("player.next");
 export const setVolume = (level) => player("player.volume", { level });
 export const volumeRange = (range) => player("player.volume_range", range);
 export const volumeMax = (max) => player("player.volume_max", { max });
+export const crossfade = (ms) => player("player.crossfade", { ms });
 export const lyrics = (path) => player("lyrics.get", { path });
 export const lyricsShift = (path, ms) => player("lyrics.shift", { path, ms });
 export const setShuffle = (enabled) => player("player.shuffle", { enabled });

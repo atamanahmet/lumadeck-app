@@ -12,7 +12,7 @@ const pauseMark = "\u266a";
  * The modal with the lyrics of the playing song. It asks once per song, scrolls
  * to keep the current line from going below the middle and seeks to a tapped line.
  */
-export function openLyrics({ load, shift, onSeek, onOffset, onClose }) {
+export function openLyrics({ load, shift, onSeek, onOffset, onOffsetReset, onClose }) {
   const song = element("p", "lyrics-song");
   const status = element("p", "lyrics-status");
   status.setAttribute("role", "status");
@@ -31,7 +31,9 @@ export function openLyrics({ load, shift, onSeek, onOffset, onClose }) {
   };
   const earlier = key("Show the next line earlier", "\u2212", () => onOffset(offset - offsetStep));
   const later = key("Show the next line later", "+", () => onOffset(offset + offsetStep));
-  const timing = group("Timing on this device", "This device", earlier, value, later);
+  const deviceReset = key("Reset the timing on this device", "Reset", onOffsetReset);
+  deviceReset.classList.add("lyrics-reset");
+  const timing = group("Timing on this device", "This device", earlier, value, later, deviceReset);
   const songValue = element("output", "lyrics-offset-value");
   const songEarlier = key("This song: show the next line earlier", "\u2212", () => songShift.step(-1));
   const songLater = key("This song: show the next line later", "+", () => songShift.step(1));
@@ -138,13 +140,14 @@ export function openLyrics({ load, shift, onSeek, onOffset, onClose }) {
     onClose();
   });
 
-  function update({ path: playing, title, position, counting, canSeek, canShift, offsetMs }) {
+  function update({ path: playing, title, position, counting, canSeek, canShift, offsetMs, defaultMs }) {
     offset = offsetMs;
     admin = canShift;
     showTiming();
     value.textContent = offsetText(offset);
     earlier.disabled = offset <= -offsetLimit;
     later.disabled = offset >= offsetLimit;
+    deviceReset.disabled = offset === defaultMs;
     if (canSeek !== seekable) {
       seekable = canSeek;
       for (const button of list.querySelectorAll("button")) {

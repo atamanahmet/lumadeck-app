@@ -1,7 +1,8 @@
-export const offsetLimit = 3000;
+export const offsetLimit = 10000;
+export const defaultLimit = 3000;
 export const offsetStep = 100;
 
-const tidy = (ms) => Math.min(offsetLimit, Math.max(-offsetLimit, Math.round(ms / offsetStep) * offsetStep)) || 0;
+const tidy = (ms, limit) => Math.min(limit, Math.max(-limit, Math.round(ms / offsetStep) * offsetStep)) || 0;
 
 export function offsetText(ms) {
   const tenths = Math.round(ms / 100);
@@ -29,13 +30,13 @@ export function createLyricsOffset(api, preferences, onChange) {
   }
 
   function set(ms) {
-    preferences.set("lyricsOffsetMs", tidy(ms));
+    preferences.set("lyricsOffsetMs", tidy(ms, offsetLimit));
     onChange();
   }
 
   async function setDefault(ms) {
     const before = deck;
-    deck = tidy(ms);
+    deck = tidy(ms, defaultLimit);
     note = "";
     onChange();
     try {

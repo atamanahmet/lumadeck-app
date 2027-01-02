@@ -44,6 +44,7 @@ import { createLatest } from "./state/latest.js";
 import { createVolumeCap } from "./state/volume-cap.js";
 import { createVolumeRange } from "./state/volume-range.js";
 import { folderOf, placeOf } from "./state/library.js";
+import { createLyricsFetch } from "./state/lyrics-fetch.js";
 import { createLyricsOffset } from "./state/lyrics-offset.js";
 import { muteStep } from "./state/mute.js";
 import { createNetwork } from "./state/network.js";
@@ -87,6 +88,18 @@ const services = createServices(deckApi, render);
 const files = createFileBrowser(libraryApi, render);
 const uploadTypes = createUploadTypes(gatewaySettings, render);
 const lyricsOffset = createLyricsOffset(gatewaySettings, preferences, render);
+
+/**
+ * The songs of the library, read first when not there yet.
+ */
+async function librarySongs() {
+  if (!catalog.data().songs) {
+    await catalog.loadSongs();
+  }
+  return catalog.data().songs ?? [];
+}
+
+const lyricsFetch = createLyricsFetch({ songs: librarySongs, lyrics: player.lyrics }, render);
 const catalog = createCatalog({ songs: libraryApi.songs, playlist: libraryApi.playlist, albums: music.albums }, render);
 const covers = createCovers(music.cover, () => {
   coverCount += 1;
@@ -243,6 +256,10 @@ async function askAboutVolumeRange() {
 const settings = createSettings({
   onVolumeRange: volumeRange.set,
   onVolumeMax: volumeCap.request,
+  onCrossfade: (seconds) => notice.attempt(async () => {
+    const state = await player.crossfade(seconds * 1000);
+    setPlayer(playerState.applyEvent(playerModel, { event: "state", data: state }));
+  }),
   onVolumeRangeReset: volumeRange.reset,
   onVolumeRangeSave: saveVolumeRange,
   onPicture: setPicture,
@@ -253,6 +270,8 @@ const settings = createSettings({
   onUploadTypes: uploadTypes.set,
   onLyricsOffset: lyricsOffset.set,
   onLyricsReset: lyricsOffset.reset,
+  onLyricsFetch: lyricsFetch.start,
+  onLyricsFetchCancel: lyricsFetch.cancel,
   onLyricsDefault: lyricsOffset.setDefault,
   onCompression: (on) => notice.attempt(() => network.setCompression(on)),
   onPreference: (name, value) => {
@@ -279,12 +298,7 @@ function showUploadState(state) {
 }
 
 const addMusic = createAddMusic({
-  api: { albums: music.albums, files: music.files, upload: music.upload, songs: async () => {
-    if (!catalog.data().songs) {
-      await catalog.reload();
-    }
-    return catalog.data().songs ?? [];
-  } },
+  api: { albums: music.albums, files: music.files, upload: music.upload, songs: librarySongs },
   loadTypes: uploadTypes.load,
   onNamed: (folder) => setTitle(folder, "folder"),
   onDone: catalog.loadFolders,
@@ -350,6 +364,7 @@ function showLyrics() {
     shift: player.lyricsShift,
     onSeek: seek,
     onOffset: lyricsOffset.set,
+    onOffsetReset: lyricsOffset.reset,
     onClose: () => (lyrics = null),
   });
   render();
@@ -482,11 +497,11 @@ function render() {
   controls.update({ ...controlsView, volume: level,
     volumeMax: playerModel.state?.volume_max ?? null, marker: volumeCap.value(), canCap: can("volumeMax"), markStyle: preferences.values().capMarker, canEject: current === "disc" && can("eject"), volumeIcon: { style, custom } });
   cardLyrics.hidden = phoneLyrics.hidden = !controlsView.path;
-  lyrics?.update({ offsetMs: lyricsOffset.view().ms, canShift: can("lyricsShift"), path: playback.path, title: playingSong?.title ?? "", position: playback.elapsed,
+  lyrics?.update({ offsetMs: lyricsOffset.view().ms, defaultMs: lyricsOffset.view().deck ?? 0, canShift: can("lyricsShift"), path: playback.path, title: playingSong?.title ?? "", position: playback.elapsed,
     counting: playerModel.state?.status === "playing",
     canSeek: can("seek") && ["playing", "paused"].includes(playerModel.state?.status) });
   nowCard.update(playerState.describeNow(playerModel, songs));
-  settings.update({ ...screenView, can, preferences: preferences.values(), compression: network.compression(), volumeRange: volumeRange.view(), uploadTypes: uploadTypes.view(), maxVolume: volumeCap.value(), lyrics: lyricsOffset.view() });
+  settings.update({ ...screenView, can, preferences: preferences.values(), compression: network.compression(), volumeRange: volumeRange.view(), uploadTypes: uploadTypes.view(), maxVolume: volumeCap.value(), crossfadeMs: playerModel.state?.crossfade_ms ?? null, lyrics: lyricsOffset.view(), lyricsFetch: lyricsFetch.view() });
   addMusic.setTypes(uploadTypes.view().types);
 
   const editingRange = current === "settings" && preferences.values().settingsTab === "advanced";

@@ -22,6 +22,8 @@ const needed = {
   picture: "admin",
   volumeRange: "admin",
   volumeMax: "admin",
+  crossfade: "admin",
+  lyricsFetch: "admin",
   lyricsDefault: "admin",
   lyricsShift: "admin",
   seek: "guest",
