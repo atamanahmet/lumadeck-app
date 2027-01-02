@@ -39,7 +39,13 @@ export function openLyrics({ load, shift, onSeek, onOffset, onClose }) {
   reset.classList.add("lyrics-reset");
   const songTiming = group("Timing of this song", "This song", songEarlier, songValue, songLater, reset);
   const help = element("p", "field", "Negative: the next line shows earlier.");
-  const dialog = openWideDialog("Lyrics", element("div", "lyrics", song, status, list, element("div", "lyrics-timing", songTiming, timing), help));
+  const tools = element("details", "lyrics-tools",
+    element("summary", "", "Timing"), element("div", "lyrics-timing", songTiming, timing), help);
+  tools.addEventListener("toggle", () => {
+    current = -1;
+    follow();
+  });
+  const dialog = openWideDialog("Lyrics", element("div", "lyrics", song, status, list, tools));
   closeOnOutsideClick(dialog);
   const clock = createPositionClock();
   const picker = createLinePicker();
