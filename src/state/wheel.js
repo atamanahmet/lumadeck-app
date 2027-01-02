@@ -1,12 +1,10 @@
 const quiet = 500;
 
 /**
- * Whether a box can still scroll down (delta above 0) or up. A pixel of rounding
- * does not count.
+ * Whether a box has more than it shows, wherever it is scrolled to. A pixel of
+ * rounding does not count.
  */
-export function canScroll({ scrollTop, clientHeight, scrollHeight }, delta) {
-  return delta > 0 ? scrollTop + clientHeight < scrollHeight - 1 : scrollTop > 0;
-}
+export const hasScroll = ({ clientHeight, scrollHeight }) => scrollHeight > clientHeight + 1;
 
 /**
  * Tells for each wheel event whether it may turn the volume. After an event that

@@ -1,16 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createNotches } from "../src/state/notches.js";
-import { canScroll, createWheelGesture, stepValue } from "../src/state/wheel.js";
+import { createWheelGesture, hasScroll, stepValue } from "../src/state/wheel.js";
 
 const box = (scrollTop, scrollHeight = 500) => ({ scrollTop, clientHeight: 100, scrollHeight });
-const both = (where) => [canScroll(where, -1), canScroll(where, 1)];
 
-test("a box can scroll only towards the side that has more", () => {
-  assert.deepEqual(both(box(200)), [true, true]);
-  assert.deepEqual(both(box(0)), [false, true]);
-  assert.deepEqual(both(box(399.5)), [true, false]);
-  assert.deepEqual(both(box(0, 100)), [false, false]);
+test("a box that scrolls stays a scroll area at both ends", () => {
+  assert.deepEqual([0, 200, 400].map((top) => hasScroll(box(top))), [true, true, true]);
+  assert.equal(hasScroll(box(0, 100.5)), false);
 });
 
 test("a gesture that scrolled turns no volume until the wheel rests", () => {

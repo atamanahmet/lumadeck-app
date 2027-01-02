@@ -46,7 +46,7 @@ export function createSettings(actions, { theme, fonts }) {
   const volumeSection = createSection({ title: "Volume icon", name: "volume-icon" }, ...volume.nodes);
   const wheel = field("Wheel on empty space changes volume", switches, "wheel-volume", (value) => actions.onPreference("wheelVolume", value));
   const wheelSection = createSection({ title: "Mouse wheel", name: "mouse-wheel" },
-    ...wheel.nodes, element("p", "field", "Applies when the wheel would not scroll anything."));
+    ...wheel.nodes, element("p", "field", "Applies outside areas that scroll."));
   const timing = createOffsetSlider({ label: "Timing", name: "lyrics-timing", onChange: actions.onLyricsOffset });
   const timingSource = element("p", "field");
   const timingSection = createSection({ title: "Lyrics timing", name: "lyrics-offset" }, ...timing.nodes, timingSource,

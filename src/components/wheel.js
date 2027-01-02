@@ -1,16 +1,16 @@
 import { createNotches } from "../state/notches.js";
-import { canScroll, createWheelGesture, stepValue } from "../state/wheel.js";
+import { createWheelGesture, hasScroll, stepValue } from "../state/wheel.js";
 import { createVolumeFlash } from "./volume-flash.js";
 
 const scrolls = /auto|scroll|overlay/;
 const saveRest = 500;
 
 /**
- * Whether the target or a box around it, up to limit, can still scroll.
+ * Whether the target or a box around it, up to limit, is a scroll area.
  */
-function scrollsAt(target, limit, delta) {
+function inScrollArea(target, limit) {
   for (let node = target; node && node !== document.documentElement; node = node.parentElement) {
-    if (scrolls.test(getComputedStyle(node).overflowY) && canScroll(node, delta)) {
+    if (scrolls.test(getComputedStyle(node).overflowY) && hasScroll(node)) {
       return true;
     }
     if (node === limit) {
@@ -18,7 +18,7 @@ function scrollsAt(target, limit, delta) {
     }
   }
   const page = document.scrollingElement;
-  return getComputedStyle(page).overflowY !== "hidden" && canScroll(page, delta);
+  return getComputedStyle(page).overflowY !== "hidden" && hasScroll(page);
 }
 
 const controlTakes = (target) => target === document.activeElement && target.matches("input[type=number], select");
@@ -69,8 +69,7 @@ function createSliderSteps() {
 
 /**
  * The one wheel listener. A slider under the pointer takes the wheel. Else,
- * while everywhere() is true, the wheel turns the volume wherever it would do
- * nothing else. volume has the bar as element, ready() and turn(steps), which
+ * while everywhere() is true, the wheel turns the volume outside scroll areas. volume has the bar as element, ready() and turn(steps), which
  * returns the new level.
  */
 export function createWheel(volume, everywhere) {
@@ -85,7 +84,7 @@ export function createWheel(volume, everywhere) {
     const slider = sliderAt(target, event.clientY);
     const other = event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey
       || Math.abs(deltaX) > Math.abs(deltaY);
-    const used = other || (!slider && (controlTakes(target) || scrollsAt(target, dialog, deltaY)));
+    const used = other || (!slider && (controlTakes(target) || inScrollArea(target, dialog)));
     const free = gesture(event.timeStamp, used);
     if (used || !deltaY) {
       return;
