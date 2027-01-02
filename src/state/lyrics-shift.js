@@ -1,4 +1,4 @@
-export const shiftStep = 500;
+export const shiftStep = 100;
 export const shiftLimit = 10000;
 
 /**

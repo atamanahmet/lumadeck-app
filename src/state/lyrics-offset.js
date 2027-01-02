@@ -4,7 +4,8 @@ export const offsetStep = 100;
 const tidy = (ms) => Math.min(offsetLimit, Math.max(-offsetLimit, Math.round(ms / offsetStep) * offsetStep)) || 0;
 
 export function offsetText(ms) {
-  return `${ms > 0 ? "+" : ""}${(ms / 1000).toFixed(1)} s`;
+  const tenths = Math.round(ms / 100);
+  return `${tenths > 0 ? "+" : ""}${(tenths / 10).toFixed(1)} s`;
 }
 
 /**
