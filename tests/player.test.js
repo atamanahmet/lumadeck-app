@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { errorText } from "../src/messages.js";
-import { applyEvent, applyLink, describePlayer, emptyPlayer } from "../src/state/player.js";
+import { applyEvent, applyLink, describeBar, describePlayer, emptyPlayer } from "../src/state/player.js";
 
 const state = { status: "playing", track: 2, position_ms: 50000, volume: 40, shuffle: false, drive: "ready", disc_id: "a", error: null };
 const disc = {
@@ -49,4 +49,18 @@ test("errors are told by their code, unknown ones in the words of the service", 
   assert.match(errorText("player", { code: "busy", message: "x" }), /Still loading/);
   assert.match(errorText("screen", { code: "busy", message: "x" }), /Another upload/);
   assert.equal(errorText("screen", { code: "new_code", message: "as sent" }), "as sent");
+});
+
+test("a position of the song before does not bring that song back", () => {
+  const next = applyEvent(emptyPlayer, { event: "state", data: { source: "files", path: "a/2.flac", position_ms: 0 } });
+  const late = applyEvent(next, { event: "position", data: { path: "a/1.flac", track: null, position_ms: 199000 } });
+  assert.deepEqual([late.state.path, late.state.position_ms], ["a/2.flac", 0]);
+  const own = applyEvent(late, { event: "position", data: { path: "a/2.flac", track: null, position_ms: 500 } });
+  assert.equal(own.state.position_ms, 500);
+});
+
+test("the seek bar takes the length the player read when the list has none", () => {
+  const state = { source: "files", path: "a/1.mp3", status: "playing", position_ms: 0, song: { length_ms: 180000 } };
+  const bar = (length_ms) => describeBar(applyEvent(emptyPlayer, { event: "state", data: state }), [{ path: "a/1.mp3", title: "One", length_ms }], true);
+  assert.deepEqual([bar(null).now.length_ms, bar(null).seek.enabled, bar(200000).now.length_ms], [180000, true, 200000]);
 });

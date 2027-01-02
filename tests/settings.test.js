@@ -38,7 +38,7 @@ test("device choices are kept, and work without storage", () => {
   const saved = new Map();
   const storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
   createPreferences(() => storage).set("tapPlays", "song");
-  assert.deepEqual(createPreferences(() => storage).values(), { albumNames: "tag", tapPlays: "song", volumeIcon: "wave", customIcon: "", barSize: "medium", storageUnit: "GB", coverChoice: {},
+  assert.deepEqual(createPreferences(() => storage).values(), { albumNames: "tag", tapPlays: "song", albumView: "grid", volumeIcon: "wave", wheelVolume: "on", lyricsOffsetMs: null, capMarker: "numbered", mutedFrom: null, customIcon: "", barSize: "medium", storageUnit: "GB", coverChoice: {}, albumTitles: {},
     headingSize: 100, headingWeight: "700", headingStyle: "normal", bodySize: 100, bodyWeight: "400", bodyStyle: "normal" });
   const refused = createPreferences(() => {
     throw new Error("blocked");

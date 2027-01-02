@@ -13,6 +13,9 @@ function setup(start) {
       const old = files.findIndex((each) => each.name === name);
       files.splice(old < 0 ? files.length : old, old < 0 ? 0 : 1, file(name, data.size));
     },
+    erase: async ([path]) => {
+      files.splice(files.findIndex((each) => path === `A/${each.name}`), 1);
+    },
     read: async () => ({ size: 10 }),
     thumb: async ({ file: name }) => name ?? "main",
     shrink: async (picture) => picture,
@@ -46,8 +49,35 @@ test("changing the deck cover keeps the old one", async () => {
   assert.deepEqual(files, [file("cover.jpg", 7), file("art-2.jpg", 10)]);
 });
 
+test("a deleted cover leaves the folder and the choice of this device", async () => {
+  const { covers, files, choices } = setup([file("cover.jpg", 10)]);
+  await covers.add("A", { size: 5 });
+  await covers.remove("A", "art-2.jpg");
+  assert.deepEqual(files, [file("cover.jpg", 10)]);
+  assert.equal(choices.A, undefined);
+  assert.deepEqual(covers.view("A").items.map((item) => item.name), ["cover.jpg"]);
+});
+
+test("an extra cover moves to the deck cover, the old one stays", async () => {
+  const { covers, files } = setup([file("cover.jpg", 7), file("Back.jpg", 10)]);
+  await covers.promote("A", "Back.jpg");
+  assert.deepEqual(files, [file("cover.jpg", 10), file("art-2.jpg", 10)]);
+});
+
 test("a chosen cover replaces the deck cover of its folder", () => {
   const folders = [{ folder: "A", cover: "1" }, { folder: "B", cover: null }];
   const shown = withChoices(folders, { B: { file: "x.jpg", cover: "x.jpg-3" } });
   assert.deepEqual(shown, [folders[0], { folder: "B", file: "x.jpg", cover: "x.jpg-3" }]);
+});
+
+test("an upload is marked until it ends, also when it fails, and is not started twice", async () => {
+  const { covers, files } = setup([file("cover.jpg", 10)]);
+  const first = covers.add("A", { size: 5 });
+  await covers.add("A", { size: 5 });
+  assert.equal(covers.view("A").uploading("add"), true);
+  await first;
+  assert.equal(covers.view("A").uploading("add"), false);
+  assert.equal(files.length, 2);
+  await assert.rejects(covers.add("A", null));
+  assert.equal(covers.view("A").uploading("add"), false);
 });

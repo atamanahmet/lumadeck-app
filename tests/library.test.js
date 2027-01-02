@@ -5,16 +5,17 @@ import { albumsOf, mainArtist, placeOf, queueFrom, shown, songsUnder, startQueue
 import { describePlayback, describePlayer } from "../src/state/player.js";
 import { flacTags } from "../src/state/tags.js";
 import { canPickFolders } from "../src/state/platform.js";
-import { folderName, planFolders, planTree, sendPlan } from "../src/state/upload-plan.js";
+import { folderName, mergePlan, planFolders, planTree, sendPlan } from "../src/state/upload-plan.js";
 
 const song = (path, more = {}) => ({ path, title: path.split("/").pop(), artist: "A", album: null, genres: [], year: null, number: null, length_ms: null, plays: 0, added: 1, ...more });
 
-test("folders become albums, named by the shared tag", () => {
+test("folders become albums, named by the shared tag unless one is chosen", () => {
   const songs = [song("Root.flac"), song("x/2", { number: 2, album: "Tag" }), song("x/1", { number: 1, album: "Tag", artist: "B" })];
   const [root, x] = albumsOf(songs, "tag");
   assert.equal(root.title, "No folder");
   assert.deepEqual([x.title, x.artist, x.songs.map((each) => each.number)], ["Tag", "Various artists", [1, 2]]);
   assert.equal(albumsOf(songs, "folder")[1].title, "x");
+  assert.equal(albumsOf(songs, "tag", { x: "folder" })[1].title, "x");
   assert.equal(songsUnder([song("a/1"), song("a/b/2"), song("ab/3")], "a"), 2);
 });
 
@@ -22,6 +23,12 @@ test("sorting puts missing years last, and filters by search and genre", () => {
   const songs = [song("none"), song("old", { year: 1990 }), song("new", { year: 2001, genres: ["Jazz"] })];
   assert.deepEqual(shown(songs, { sort: "year" }).map((each) => each.title), ["new", "old", "none"]);
   assert.deepEqual(shown(songs, { genre: "Jazz", search: "NE" }).map((each) => each.title), ["new"]);
+});
+
+test("sorting by album keeps track order, and songs without an album come last", () => {
+  const track = (path, album, number) => ({ path, title: path, album, number, genres: [] });
+  const songs = [track("z/loose", null, 1), track("b/two", "Beta", 2), track("a/x", "Alpha", 1), track("b/one", "Beta", 1)];
+  assert.deepEqual(shown(songs, { sort: "album" }).map((each) => each.path), ["a/x", "b/one", "b/two", "z/loose"]);
 });
 
 test("a tap plays on down the list, at most 500 songs", () => {
@@ -164,6 +171,8 @@ test("directories of one name stay apart, and a shared directory gives no cover"
   assert.deepEqual(apart.plan.map((entry) => entry.folder), ["Top - Ada - Live", "Top - Bo - Live"]);
   const mixed = planTree([inTree("Top/1.flac", { album: "One" }), inTree("Top/2.flac", { album: "Two" }), inTree("Top/cover.jpg")]);
   assert.deepEqual([mixed.plan.map((entry) => entry.cover), mixed.unused.length], [[null, null], 1]);
+  const merged = mergePlan(apart.plan, "All/Live");
+  assert.deepEqual([merged.folder, merged.files.length, merged.cover], ["All-Live", 2, null]);
 });
 
 test("two files of one name in one album are reported, not skipped", async () => {

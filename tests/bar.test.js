@@ -54,5 +54,5 @@ test("on the disc page the player is the CD, without a seek bar, also while a fi
   const view = describeControls(file, songs, "disc");
   assert.deepEqual([view.hidden, view.locked, view.playing, view.seek, view.now], [false, true, false, null, null]);
   assert.deepEqual(describeControls(file, songs, "deck").seek, { enabled: true });
-  assert.deepEqual(describeNow(file, songs), { title: "Song", artist: "B", from: "C, from the library" });
+  assert.deepEqual(describeNow(file, songs), { title: "Song", artist: "B", from: "C, from the library", playing: true });
 });
